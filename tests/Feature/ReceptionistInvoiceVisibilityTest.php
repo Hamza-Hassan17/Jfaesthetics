@@ -55,6 +55,25 @@ class ReceptionistInvoiceVisibilityTest extends TestCase
             ->assertSee('RECEP-1');
     }
 
+    public function test_a_receptionist_can_print_an_invoice()
+    {
+        $viewer = User::factory()->create([
+            'role_id' => Role::where('name', 'Receptionist')->firstOrFail()->id,
+            'is_active' => true,
+        ]);
+        $invoice = Invoice::create([
+            'invoice_number' => 'RECEP-PRINT',
+            'patient_id' => $this->patient()->id,
+            'created_by' => $viewer->id,
+        ]);
+
+        $this->withoutExceptionHandling()
+            ->actingAs($viewer)
+            ->get(route('admin_invoice_print', $invoice))
+            ->assertOk()
+            ->assertSee('RECEP-PRINT');
+    }
+
     public function test_a_doctor_still_only_sees_their_own_invoices()
     {
         $patient = $this->patient();

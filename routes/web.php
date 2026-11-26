@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\InvoicePrintController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -200,12 +201,8 @@ Route::middleware(['auth', 'checksuperadmin'])->group(function () {
             ]);
         })->name('admin_consultation_form_print')->middleware('permission:consultation_form');
 
-        Route::get('/invoices/{invoice}/print', function (App\Models\Invoice $invoice) {
-            return view('admins.invoices.print', [
-                'invoice' => $invoice->load(['items', 'payments', 'patient', 'doctor.employ']),
-                'settings' => App\Models\Settings::pluck('value', 'key')->toArray(),
-            ]);
-        })->name('admin_invoice_print')->middleware('permission:invoices');
+        Route::get('/invoices/{invoice}/print', InvoicePrintController::class)
+            ->name('admin_invoice_print')->middleware('permission:invoices');
 
         Route::get('/expenses', App\Http\Livewire\Admins\Expenses::class)->name('admin_expenses')->middleware('permission:expenses');
 
