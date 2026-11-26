@@ -44,6 +44,7 @@ class Invoices extends Component
     public $shortfalls = [];
 
     public $search = '';
+    public $filter_patient_phone = '';
     public $filter_from = '';
     public $filter_to = '';
     public $filter_status = '';
@@ -55,9 +56,15 @@ class Invoices extends Component
     public $quick_patient_age;
     public $quick_patient_bloodgroup;
 
+    public function applyFilters()
+    {
+        $this->resetPage();
+    }
+
     public function resetFilters()
     {
         $this->search = '';
+        $this->filter_patient_phone = '';
         $this->filter_from = '';
         $this->filter_to = '';
         $this->filter_status = '';
@@ -784,10 +791,13 @@ class Invoices extends Component
 
         $from = $this->filter_from ?: null;
         $to = $this->filter_to ?: null;
+        $patientPhone = trim($this->filter_patient_phone ?? '');
 
         $invoices = Invoice::with(['patient', 'doctor.employ'])
             ->when(!$this->canViewAllInvoices(), fn ($q) => $q->where('created_by', auth()->id()))
             ->when($this->search, fn ($q) => $q->where('invoice_number', 'like', "%{$this->search}%"))
+            ->when($patientPhone !== '', fn ($q) => $q->whereHas('patient', fn ($patient) => $patient
+                ->where('phone', 'like', "%{$patientPhone}%")))
             // Same "activity within the range" semantics as the Reports
             // page: an invoice whose payment was recorded today should
             // surface when filtering to today, even if it was created
@@ -798,12 +808,14 @@ class Invoices extends Component
                         ->when($to, fn ($q3) => $q3->whereDate($column, '<=', $to));
                 };
 
-                $q->where(function ($q2) use ($dateWindow) {
-                    $dateWindow($q2, 'created_at');
-                })->orWhere(function ($q2) use ($dateWindow) {
-                    $dateWindow($q2, 'updated_at');
-                })->orWhereHas('payments', function ($q2) use ($dateWindow) {
-                    $dateWindow($q2, 'paid_on');
+                $q->where(function ($activity) use ($dateWindow) {
+                    $activity->where(function ($q2) use ($dateWindow) {
+                        $dateWindow($q2, 'created_at');
+                    })->orWhere(function ($q2) use ($dateWindow) {
+                        $dateWindow($q2, 'updated_at');
+                    })->orWhereHas('payments', function ($q2) use ($dateWindow) {
+                        $dateWindow($q2, 'paid_on');
+                    });
                 });
             })
             ->latest()

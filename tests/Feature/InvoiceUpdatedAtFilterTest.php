@@ -100,17 +100,44 @@ class InvoiceUpdatedAtFilterTest extends TestCase
             ->assertDontSee('UPD-OLD');
     }
 
+    public function test_invoices_page_filters_by_patient_phone_and_date()
+    {
+        $this->actingAs(User::factory()->create());
+        $patient = $this->patient();
+        $otherPatient = $patient->replicate();
+        $otherPatient->email = 'other-phone@example.com';
+        $otherPatient->phone = '923000000222';
+        $otherPatient->save();
+
+        Invoice::create(['invoice_number' => 'PHONE-MATCH', 'patient_id' => $patient->id]);
+        Invoice::create(['invoice_number' => 'PHONE-OTHER', 'patient_id' => $otherPatient->id]);
+        $oldInvoice = Invoice::create(['invoice_number' => 'PHONE-OLD', 'patient_id' => $patient->id]);
+        $oldInvoice->created_at = now()->subDays(7);
+        $oldInvoice->updated_at = now()->subDays(7);
+        $oldInvoice->saveQuietly();
+
+        Livewire::test(Invoices::class)
+            ->set('filter_patient_phone', '000111')
+            ->set('filter_from', now()->toDateString())
+            ->call('applyFilters')
+            ->assertSee('PHONE-MATCH')
+            ->assertDontSee('PHONE-OTHER')
+            ->assertDontSee('PHONE-OLD');
+    }
+
     public function test_reset_filters_clears_search_date_range_and_status()
     {
         $this->actingAs(User::factory()->create());
 
         Livewire::test(Invoices::class)
             ->set('search', 'ABC')
+            ->set('filter_patient_phone', '000111')
             ->set('filter_from', '2026-01-01')
             ->set('filter_to', '2026-01-31')
             ->set('filter_status', 'paid')
             ->call('resetFilters')
             ->assertSet('search', '')
+            ->assertSet('filter_patient_phone', '')
             ->assertSet('filter_from', '')
             ->assertSet('filter_to', '')
             ->assertSet('filter_status', '');

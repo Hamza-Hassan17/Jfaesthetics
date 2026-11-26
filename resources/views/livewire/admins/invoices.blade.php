@@ -601,25 +601,29 @@
                     {{-- ============ INDEX ============ --}}
                     @if ($_page === 'index')
                         <div class="jfr-filter-card">
-                            <div class="form-row align-items-end">
-                                <div class="form-group col-md-4 mb-0">
-                                    <label>Search</label>
+                            <form wire:submit.prevent="applyFilters" class="form-row align-items-end">
+                                <div class="form-group col-md-4 col-xl-3 mb-2">
+                                    <label for="invoice-number-filter">Invoice #</label>
                                     <div class="input-group">
                                         <div class="input-group-prepend">
                                             <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
                                         </div>
-                                        <input type="text" wire:model.defer="search" wire:keydown.enter="$refresh" name="invoice_number_filter" autocomplete="one-time-code" class="form-control border-left-0" placeholder="Search Invoice #...">
+                                        <input type="text" id="invoice-number-filter" wire:model.defer="search" name="invoice_number_filter" autocomplete="one-time-code" class="form-control border-left-0" placeholder="Search Invoice #...">
                                     </div>
                                 </div>
-                                <div class="form-group col-md-3 mb-0">
+                                <div class="form-group col-md-4 col-xl-3 mb-2">
+                                    <label for="invoice-patient-phone-filter">Patient Phone Number</label>
+                                    <input type="tel" id="invoice-patient-phone-filter" wire:model.defer="filter_patient_phone" autocomplete="off" class="form-control" placeholder="Search phone number...">
+                                </div>
+                                <div class="form-group col-md-4 col-xl-2 mb-2">
                                     <label>Updated From</label>
                                     <input type="date" wire:model.defer="filter_from" class="form-control">
                                 </div>
-                                <div class="form-group col-md-3 mb-0">
+                                <div class="form-group col-md-4 col-xl-2 mb-2">
                                     <label>Updated To</label>
                                     <input type="date" wire:model.defer="filter_to" class="form-control">
                                 </div>
-                                <div class="form-group col-md-2 mb-0">
+                                <div class="form-group col-md-4 col-xl-2 mb-2">
                                     <label>Payment Status</label>
                                     <select wire:model.defer="filter_status" class="form-control">
                                         <option value="">All Status</option>
@@ -628,11 +632,11 @@
                                         <option value="unpaid">Unpaid</option>
                                     </select>
                                 </div>
-                                <div class="form-group col-md-auto mb-0">
-                                    <button type="button" wire:click="$refresh" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
+                                <div class="form-group col-12 mb-0">
+                                    <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
                                     <button type="button" wire:click="resetFilters" class="btn btn-outline-secondary"><i class="fas fa-redo"></i> Reset</button>
                                 </div>
-                            </div>
+                            </form>
                         </div>
 
                         <div class="jfr-table-card">
