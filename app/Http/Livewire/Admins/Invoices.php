@@ -44,7 +44,6 @@ class Invoices extends Component
     public $shortfalls = [];
 
     public $search = '';
-    public $filter_patient_phone = '';
     public $filter_from = '';
     public $filter_to = '';
     public $filter_status = '';
@@ -56,15 +55,9 @@ class Invoices extends Component
     public $quick_patient_age;
     public $quick_patient_bloodgroup;
 
-    public function applyFilters()
-    {
-        $this->resetPage();
-    }
-
     public function resetFilters()
     {
         $this->search = '';
-        $this->filter_patient_phone = '';
         $this->filter_from = '';
         $this->filter_to = '';
         $this->filter_status = '';
@@ -294,6 +287,10 @@ class Invoices extends Component
 
     public function updated($name, $value)
     {
+        if (in_array($name, ['search', 'filter_from', 'filter_to', 'filter_status'], true)) {
+            $this->resetPage();
+        }
+
         if (preg_match('/^items\.(\d+)\.session$/', $name)) {
             $index = (int) explode('.', $name)[1];
             if ($this->items[$index]['type'] === 'service') {
@@ -791,13 +788,21 @@ class Invoices extends Component
 
         $from = $this->filter_from ?: null;
         $to = $this->filter_to ?: null;
-        $patientPhone = trim($this->filter_patient_phone ?? '');
+        $search = trim($this->search ?? '');
 
         $invoices = Invoice::with(['patient', 'doctor.employ'])
             ->when(!$this->canViewAllInvoices(), fn ($q) => $q->where('created_by', auth()->id()))
-            ->when($this->search, fn ($q) => $q->where('invoice_number', 'like', "%{$this->search}%"))
-            ->when($patientPhone !== '', fn ($q) => $q->whereHas('patient', fn ($patient) => $patient
-                ->where('phone', 'like', "%{$patientPhone}%")))
+            ->when($search !== '', function ($q) use ($search) {
+                $pattern = "%{$search}%";
+
+                $q->where(function ($matches) use ($pattern) {
+                    $matches->where('invoice_number', 'like', $pattern)
+                        ->orWhereHas('patient', function ($patient) use ($pattern) {
+                            $patient->where('phone', 'like', $pattern)
+                                ->orWhere('name', 'like', $pattern);
+                        });
+                });
+            })
             // Same "activity within the range" semantics as the Reports
             // page: an invoice whose payment was recorded today should
             // surface when filtering to today, even if it was created
