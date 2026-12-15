@@ -218,9 +218,18 @@ Route::middleware(['auth', 'checksuperadmin'])->group(function () {
 
         Route::get('/reports/print', function (Illuminate\Http\Request $request) {
             $filters = $request->only(['search', 'from', 'to', 'doctor_id', 'patient_id', 'status', 'service']);
+            $invoices = App\Http\Livewire\Admins\Reports::queryFilteredInvoices($filters);
+
+            $invoices->each(function ($invoice) use ($filters) {
+                $invoice->paid_in_range = App\Http\Livewire\Admins\Reports::paidAmountInRange(
+                    $invoice,
+                    $filters['from'] ?? null,
+                    $filters['to'] ?? null
+                );
+            });
 
             return view('admins.invoices.print-list', [
-                'invoices' => App\Http\Livewire\Admins\Reports::queryFilteredInvoices($filters),
+                'invoices' => $invoices,
                 'filters' => $filters,
                 'settings' => App\Models\Settings::pluck('value', 'key')->toArray(),
             ]);
