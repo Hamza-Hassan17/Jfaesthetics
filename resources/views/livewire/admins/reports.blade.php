@@ -181,6 +181,15 @@
                                         @endforeach
                                     </select>
                                 </div>
+                                <div class="form-group col-md-3">
+                                    <label>Payment Mode</label>
+                                    <select wire:model.defer="filter_payment_mode" class="form-control">
+                                        <option value="">All Modes</option>
+                                        @foreach (\App\Http\Livewire\Admins\Reports::PAYMENT_MODE_OPTIONS as $mode)
+                                            <option value="{{ $mode }}">{{ $mode }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mb-3 jfr-actions-row flex-wrap">
                                 <div class="mb-2">
@@ -189,9 +198,9 @@
                                 </div>
                                 <div class="mb-2">
                                     @if (auth()->user()->hasPermission('reports', 'export'))
-                                        <a href="{{ route('admin_reports_export', array_filter(['search' => $search, 'from' => $filter_from, 'to' => $filter_to, 'doctor_id' => $filter_doctor_id, 'patient_id' => $filter_patient_id, 'status' => $filter_status, 'service' => $filter_service])) }}" class="btn btn-outline-success"><i class="fas fa-file-csv"></i> Export</a>
+                                        <a href="{{ route('admin_reports_export', array_filter(['search' => $search, 'from' => $filter_from, 'to' => $filter_to, 'doctor_id' => $filter_doctor_id, 'patient_id' => $filter_patient_id, 'status' => $filter_status, 'service' => $filter_service, 'payment_mode' => $filter_payment_mode])) }}" class="btn btn-outline-success"><i class="fas fa-file-csv"></i> Export</a>
                                     @endif
-                                    <a href="{{ route('admin_reports_print_list', array_filter(['search' => $search, 'from' => $filter_from, 'to' => $filter_to, 'doctor_id' => $filter_doctor_id, 'patient_id' => $filter_patient_id, 'status' => $filter_status, 'service' => $filter_service])) }}" target="_blank" class="btn btn-outline-dark"><i class="fas fa-print"></i> Print</a>
+                                    <a href="{{ route('admin_reports_print_list', array_filter(['search' => $search, 'from' => $filter_from, 'to' => $filter_to, 'doctor_id' => $filter_doctor_id, 'patient_id' => $filter_patient_id, 'status' => $filter_status, 'service' => $filter_service, 'payment_mode' => $filter_payment_mode])) }}" target="_blank" class="btn btn-outline-dark"><i class="fas fa-print"></i> Print</a>
                                 </div>
                             </div>
                         </form>
@@ -245,6 +254,7 @@
                                         <th>Patient</th>
                                         <th>Doctor</th>
                                         <th>Services</th>
+                                        <th>Payment Mode</th>
                                         <th>Grand Total</th>
                                         <th>Paid</th>
                                         <th>Unpaid</th>
@@ -261,6 +271,7 @@
                                             <td>{{ $invoice->patient->name ?? 'N/A' }}</td>
                                             <td>{{ $invoice->doctor->employ->name ?? 'N/A' }}</td>
                                             <td>{{ $invoice->items->pluck('service')->implode(', ') }}</td>
+                                            <td>{{ $invoice->payments->pluck('payment_mode')->filter()->unique()->implode(', ') ?: '-' }}</td>
                                             <td>{{ number_format($invoice->grand_total, 2) }}</td>
                                             <td>{{ number_format($invoice->paid_in_range, 2) }}</td>
                                             <td>{{ number_format($invoice->unpaid_total, 2) }}</td>
@@ -280,7 +291,7 @@
                                             </td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="11" class="text-warning">No invoices found.</td></tr>
+                                        <tr><td colspan="12" class="text-warning">No invoices found.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>

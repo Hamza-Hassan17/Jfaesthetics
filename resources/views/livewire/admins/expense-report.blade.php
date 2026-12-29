@@ -115,6 +115,15 @@
                                     <label>Date To</label>
                                     <input type="date" wire:model.defer="filter_to" class="form-control">
                                 </div>
+                                <div class="form-group col-md-3">
+                                    <label>Payment Mode</label>
+                                    <select wire:model.defer="filter_payment_mode" class="form-control">
+                                        <option value="">All Modes</option>
+                                        @foreach (\App\Http\Livewire\Admins\ExpenseReport::PAYMENT_MODE_OPTIONS as $mode)
+                                            <option value="{{ $mode }}">{{ $mode }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mb-3 jfr-actions-row flex-wrap">
                                 <div class="mb-2">
@@ -123,8 +132,8 @@
                                 </div>
                                 <div class="mb-2">
                                     <button type="button" wire:click="exportCsv" class="btn btn-jfr-outline-teal"><i class="fas fa-file-excel"></i> Export Excel</button>
-                                    <a href="{{ route('admin_reports_expenses_print_list', array_filter(['from' => $filter_from, 'to' => $filter_to])) }}" target="_blank" class="btn btn-jfr-pdf"><i class="fas fa-file-pdf"></i> Export PDF</a>
-                                    <a href="{{ route('admin_reports_expenses_print_list', array_filter(['from' => $filter_from, 'to' => $filter_to])) }}" target="_blank" class="btn btn-outline-dark"><i class="fas fa-print"></i> Print</a>
+                                    <a href="{{ route('admin_reports_expenses_print_list', array_filter(['from' => $filter_from, 'to' => $filter_to, 'payment_mode' => $filter_payment_mode])) }}" target="_blank" class="btn btn-jfr-pdf"><i class="fas fa-file-pdf"></i> Export PDF</a>
+                                    <a href="{{ route('admin_reports_expenses_print_list', array_filter(['from' => $filter_from, 'to' => $filter_to, 'payment_mode' => $filter_payment_mode])) }}" target="_blank" class="btn btn-outline-dark"><i class="fas fa-print"></i> Print</a>
                                 </div>
                             </div>
                         </form>

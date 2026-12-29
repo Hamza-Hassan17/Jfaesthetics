@@ -84,6 +84,9 @@
             @if (!empty($filters['from']) || !empty($filters['to']))
                 <p>{{ $filters['from'] ?? 'Start' }} &mdash; {{ $filters['to'] ?? 'Today' }}</p>
             @endif
+            @if (!empty($filters['payment_mode']))
+                <p>Payment Mode: {{ $filters['payment_mode'] }}</p>
+            @endif
         </div>
 
         <div class="summary-row">

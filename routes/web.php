@@ -217,14 +217,15 @@ Route::middleware(['auth', 'checksuperadmin'])->group(function () {
         Route::get('/reports', App\Http\Livewire\Admins\Reports::class)->name('admin_reports')->middleware('permission:reports');
 
         Route::get('/reports/print', function (Illuminate\Http\Request $request) {
-            $filters = $request->only(['search', 'from', 'to', 'doctor_id', 'patient_id', 'status', 'service']);
+            $filters = $request->only(['search', 'from', 'to', 'doctor_id', 'patient_id', 'status', 'service', 'payment_mode']);
             $invoices = App\Http\Livewire\Admins\Reports::queryFilteredInvoices($filters);
 
             $invoices->each(function ($invoice) use ($filters) {
                 $invoice->paid_in_range = App\Http\Livewire\Admins\Reports::paidAmountInRange(
                     $invoice,
                     $filters['from'] ?? null,
-                    $filters['to'] ?? null
+                    $filters['to'] ?? null,
+                    $filters['payment_mode'] ?? null
                 );
             });
 
@@ -236,20 +237,27 @@ Route::middleware(['auth', 'checksuperadmin'])->group(function () {
         })->name('admin_reports_print_list')->middleware('permission:reports');
 
         Route::get('/reports/export', function (Illuminate\Http\Request $request) {
-            $filters = $request->only(['search', 'from', 'to', 'doctor_id', 'patient_id', 'status', 'service']);
+            $filters = $request->only(['search', 'from', 'to', 'doctor_id', 'patient_id', 'status', 'service', 'payment_mode']);
             $invoices = App\Http\Livewire\Admins\Reports::queryFilteredInvoices($filters);
 
-            return response()->streamDownload(function () use ($invoices) {
+            return response()->streamDownload(function () use ($invoices, $filters) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Invoice #', 'Patient', 'Doctor', 'Grand Total', 'Paid', 'Unpaid', 'Created On', 'Updated On', 'Status']);
+                fputcsv($out, ['Invoice #', 'Patient', 'Doctor', 'Payment Mode', 'Grand Total', 'Paid', 'Unpaid', 'Created On', 'Updated On', 'Status']);
                 foreach ($invoices as $invoice) {
                     $unpaid = $invoice->unpaid_total;
-                    $paid = $invoice->paid_total;
-                    $status = $unpaid <= 0 ? 'Paid' : ($paid > 0 ? 'Partial' : 'Unpaid');
+                    $paid = App\Http\Livewire\Admins\Reports::paidAmountInRange(
+                        $invoice,
+                        $filters['from'] ?? null,
+                        $filters['to'] ?? null,
+                        $filters['payment_mode'] ?? null
+                    );
+                    $status = $unpaid <= 0 ? 'Paid' : ($invoice->paid_total > 0 ? 'Partial' : 'Unpaid');
+                    $modes = $invoice->payments->pluck('payment_mode')->filter()->unique()->implode(', ') ?: '-';
                     fputcsv($out, [
                         $invoice->invoice_number,
                         optional($invoice->patient)->name,
                         optional(optional($invoice->doctor)->employ)->name,
+                        $modes,
                         number_format($invoice->grand_total, 2, '.', ''),
                         number_format($paid, 2, '.', ''),
                         number_format($unpaid, 2, '.', ''),
@@ -292,16 +300,22 @@ Route::middleware(['auth', 'checksuperadmin'])->group(function () {
 
         Route::get('/reports/product-invoices', App\Http\Livewire\Admins\ProductInvoiceReport::class)->name('admin_reports_product_invoices')->middleware('permission:reports');
         Route::get('/reports/product-invoices/print', function (Illuminate\Http\Request $request) {
+            $filters = $request->only(['from', 'to', 'status', 'payment_mode']);
+            $rows = App\Http\Livewire\Admins\ProductInvoiceReport::filtered($filters);
+            $paymentMode = $filters['payment_mode'] ?? null;
+            $rows->each(fn ($pi) => $pi->paid_for_mode = App\Http\Livewire\Admins\ProductInvoiceReport::paidForMode($pi, $paymentMode));
+
             return view('admins.inventory.print.product-invoice-report', [
-                'rows' => App\Http\Livewire\Admins\ProductInvoiceReport::filtered($request->only(['from', 'to', 'status'])),
+                'rows' => $rows,
                 'from' => $request->query('from'),
                 'to' => $request->query('to'),
+                'payment_mode' => $paymentMode,
                 'settings' => App\Models\Settings::pluck('value', 'key')->toArray(),
             ]);
         })->name('admin_reports_product_invoices_print')->middleware('permission:reports');
 
         Route::get('/reports/expenses/print', function (Illuminate\Http\Request $request) {
-            $filters = $request->only(['from', 'to']);
+            $filters = $request->only(['from', 'to', 'payment_mode']);
 
             return view('admins.expenses.print-list', [
                 'expenses' => App\Http\Livewire\Admins\ExpenseReport::queryFilteredExpenses($filters)->get(),

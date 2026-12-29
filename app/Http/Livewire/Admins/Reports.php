@@ -16,6 +16,8 @@ class Reports extends Component
 
     protected $paginationTheme = 'bootstrap';
 
+    public const PAYMENT_MODE_OPTIONS = ['Cash', 'Card', 'Bank Transfer', 'Other'];
+
     public $search = '';
     public $filter_from = '';
     public $filter_to = '';
@@ -23,6 +25,7 @@ class Reports extends Component
     public $filter_patient_id = '';
     public $filter_status = '';
     public $filter_service = '';
+    public $filter_payment_mode = '';
 
     public function resetFilters()
     {
@@ -33,6 +36,7 @@ class Reports extends Component
         $this->filter_patient_id = '';
         $this->filter_status = '';
         $this->filter_service = '';
+        $this->filter_payment_mode = '';
         $this->resetPage();
     }
 
@@ -46,6 +50,7 @@ class Reports extends Component
             'patient_id' => $this->filter_patient_id,
             'status' => $this->filter_status,
             'service' => $this->filter_service,
+            'payment_mode' => $this->filter_payment_mode,
         ];
     }
 
@@ -58,6 +63,7 @@ class Reports extends Component
         $patientId = $filters['patient_id'] ?? null;
         $service = $filters['service'] ?? null;
         $status = $filters['status'] ?? null;
+        $paymentMode = $filters['payment_mode'] ?? null;
 
         $invoices = Invoice::with(['patient', 'doctor.employ', 'items', 'payments'])
             ->when($search, fn ($q) => $q->where('invoice_number', 'like', "%{$search}%"))
@@ -86,6 +92,7 @@ class Reports extends Component
             ->when($doctorId, fn ($q) => $q->where('doctor_id', $doctorId))
             ->when($patientId, fn ($q) => $q->where('patient_id', $patientId))
             ->when($service, fn ($q) => $q->whereHas('items', fn ($q2) => $q2->where('service', $service)))
+            ->when($paymentMode, fn ($q) => $q->whereHas('payments', fn ($q2) => $q2->where('payment_mode', $paymentMode)))
             ->latest()
             ->get();
 
@@ -114,23 +121,28 @@ class Reports extends Component
      * payments actually dated (paid_on) within the range, not everything
      * ever paid on the invoice.
      */
-    public static function paidAmountInRange($invoice, $from, $to)
+    public static function paidAmountInRange($invoice, $from, $to, $paymentMode = null)
     {
-        if (!$from && !$to) {
+        if (!$from && !$to && !$paymentMode) {
             return $invoice->paid_total;
         }
 
-        return $invoice->payments->filter(function ($payment) use ($from, $to) {
-            $paidOn = $payment->paid_on;
-            if (!$paidOn) {
+        return $invoice->payments->filter(function ($payment) use ($from, $to, $paymentMode) {
+            if ($paymentMode && $payment->payment_mode !== $paymentMode) {
                 return false;
             }
-            $paidOn = \Illuminate\Support\Carbon::parse($paidOn)->startOfDay();
-            if ($from && $paidOn->lt(\Illuminate\Support\Carbon::parse($from)->startOfDay())) {
-                return false;
-            }
-            if ($to && $paidOn->gt(\Illuminate\Support\Carbon::parse($to)->startOfDay())) {
-                return false;
+            if ($from || $to) {
+                $paidOn = $payment->paid_on;
+                if (!$paidOn) {
+                    return false;
+                }
+                $paidOn = \Illuminate\Support\Carbon::parse($paidOn)->startOfDay();
+                if ($from && $paidOn->lt(\Illuminate\Support\Carbon::parse($from)->startOfDay())) {
+                    return false;
+                }
+                if ($to && $paidOn->gt(\Illuminate\Support\Carbon::parse($to)->startOfDay())) {
+                    return false;
+                }
             }
             return true;
         })->sum('amount');
@@ -144,7 +156,7 @@ class Reports extends Component
         $summary = [
             'total_invoices' => $filtered->count(),
             'total_revenue' => $filtered->sum('grand_total'),
-            'total_paid' => $filtered->sum(fn ($invoice) => self::paidAmountInRange($invoice, $filters['from'], $filters['to'])),
+            'total_paid' => $filtered->sum(fn ($invoice) => self::paidAmountInRange($invoice, $filters['from'], $filters['to'], $filters['payment_mode'])),
             'outstanding' => $filtered->sum('unpaid_total'),
         ];
 
@@ -152,7 +164,7 @@ class Reports extends Component
         $page = LengthAwarePaginator::resolveCurrentPage();
         $pagedItems = $filtered->slice(($page - 1) * $perPage, $perPage)->values();
         $pagedItems->each(function ($invoice) use ($filters) {
-            $invoice->paid_in_range = self::paidAmountInRange($invoice, $filters['from'], $filters['to']);
+            $invoice->paid_in_range = self::paidAmountInRange($invoice, $filters['from'], $filters['to'], $filters['payment_mode']);
         });
         $invoicesPaginated = new LengthAwarePaginator($pagedItems, $filtered->count(), $perPage, $page, [
             'path' => LengthAwarePaginator::resolveCurrentPath(),

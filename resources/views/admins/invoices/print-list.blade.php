@@ -84,6 +84,9 @@
             @if (!empty($filters['from']) || !empty($filters['to']))
                 <p>{{ $filters['from'] ?? 'Start' }} &mdash; {{ $filters['to'] ?? 'Today' }}</p>
             @endif
+            @if (!empty($filters['payment_mode']))
+                <p>Payment Mode: {{ $filters['payment_mode'] }}</p>
+            @endif
         </div>
 
         <div class="summary-row">
@@ -112,6 +115,7 @@
                     <th>Patient</th>
                     <th>Doctor</th>
                     <th>Services</th>
+                    <th>Payment Mode</th>
                     <th>Grand Total</th>
                     <th>Paid</th>
                     <th>Unpaid</th>
@@ -127,6 +131,7 @@
                         <td>{{ $invoice->patient->name ?? 'N/A' }}</td>
                         <td>{{ $invoice->doctor->employ->name ?? 'N/A' }}</td>
                         <td>{{ $invoice->items->pluck('service')->implode(', ') }}</td>
+                        <td>{{ $invoice->payments->pluck('payment_mode')->filter()->unique()->implode(', ') ?: '-' }}</td>
                         <td>{{ number_format($invoice->grand_total, 0) }}</td>
                         <td>{{ number_format($invoice->paid_in_range, 0) }}</td>
                         <td>{{ number_format($invoice->unpaid_total, 0) }}</td>
@@ -135,7 +140,7 @@
                         <td>{{ $invoice->unpaid_total <= 0 ? 'Paid' : ($invoice->paid_total > 0 ? 'Partial' : 'Unpaid') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="10">No invoices found for this filter.</td></tr>
+                    <tr><td colspan="11">No invoices found for this filter.</td></tr>
                 @endforelse
             </tbody>
         </table>

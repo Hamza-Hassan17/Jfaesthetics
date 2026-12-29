@@ -12,11 +12,11 @@
 
             <div class="jfr-filter-card">
                 <div class="form-row align-items-end">
-                    <div class="form-group col-md-3 mb-0">
+                    <div class="form-group col-md-2 mb-0">
                         <label>From</label>
                         <input type="date" wire:model.defer="filter_from" class="form-control">
                     </div>
-                    <div class="form-group col-md-3 mb-0">
+                    <div class="form-group col-md-2 mb-0">
                         <label>To</label>
                         <input type="date" wire:model.defer="filter_to" class="form-control">
                     </div>
@@ -26,6 +26,15 @@
                             <option value="">All</option>
                             <option value="paid">Paid</option>
                             <option value="unpaid">Unpaid / partial</option>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-2 mb-0">
+                        <label>Payment Mode</label>
+                        <select wire:model.defer="filter_payment_mode" class="form-control">
+                            <option value="">All Modes</option>
+                            @foreach (\App\Http\Livewire\Admins\ProductInvoiceReport::PAYMENT_MODE_OPTIONS as $mode)
+                                <option value="{{ $mode }}">{{ $mode }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div class="form-group col-md-auto mb-0">
@@ -46,7 +55,7 @@
             <div class="jfr-table-card">
                 <div class="table-responsive">
                     <table class="table table-hover jfr-table mb-0">
-                        <thead><tr><th>PI no</th><th>Date</th><th>Patient / buyer</th><th>Patient invoice</th><th class="text-right">Total</th><th class="text-right">Paid</th><th class="text-right">Unpaid</th></tr></thead>
+                        <thead><tr><th>PI no</th><th>Date</th><th>Patient / buyer</th><th>Patient invoice</th><th>Payment Mode</th><th class="text-right">Total</th><th class="text-right">Paid</th><th class="text-right">Unpaid</th></tr></thead>
                         <tbody>
                             @forelse ($productInvoices as $pi)
                                 <tr>
@@ -54,12 +63,13 @@
                                     <td>{{ $pi->created_at->format('d M Y') }}</td>
                                     <td>{{ $pi->buyer_name }}</td>
                                     <td>{{ $pi->invoice ? '#' . $pi->invoice->invoice_number : '-' }}</td>
+                                    <td>{{ $pi->payments->pluck('payment_mode')->filter()->unique()->implode(', ') ?: '-' }}</td>
                                     <td class="text-right">{{ number_format($pi->grand_total, 2) }}</td>
-                                    <td class="text-right">{{ number_format($pi->paid_total, 2) }}</td>
+                                    <td class="text-right">{{ number_format($pi->paid_for_mode ?? $pi->paid_total, 2) }}</td>
                                     <td class="text-right">{{ number_format($pi->unpaid_total, 2) }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="text-muted">No product invoices in this period.</td></tr>
+                                <tr><td colspan="8" class="text-muted">No product invoices in this period.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

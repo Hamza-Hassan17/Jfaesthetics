@@ -13,23 +13,30 @@ class ProductInvoiceReport extends Component
 
     protected $paginationTheme = 'bootstrap';
 
+    public const PAYMENT_MODE_OPTIONS = ['Cash', 'Card', 'Bank Transfer', 'Other'];
+
     public $filter_from = '';
     public $filter_to = '';
     public $filter_status = '';
+    public $filter_payment_mode = '';
 
     public function resetFilters()
     {
         $this->filter_from = '';
         $this->filter_to = '';
         $this->filter_status = '';
+        $this->filter_payment_mode = '';
         $this->resetPage();
     }
 
     public static function filtered(array $filters)
     {
+        $paymentMode = $filters['payment_mode'] ?? null;
+
         $rows = ProductInvoice::with(['items', 'payments', 'invoice.patient', 'patient'])
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('created_at', '<=', $to))
+            ->when($paymentMode, fn ($q) => $q->whereHas('payments', fn ($q2) => $q2->where('payment_mode', $paymentMode)))
             ->latest()
             ->latest('id')
             ->get();
@@ -41,18 +48,32 @@ class ProductInvoiceReport extends Component
         };
     }
 
+    public static function paidForMode(ProductInvoice $pi, ?string $paymentMode = null): float
+    {
+        if (!$paymentMode) {
+            return $pi->paid_total;
+        }
+
+        return round((float) $pi->payments->where('payment_mode', $paymentMode)->sum('amount'), 2);
+    }
+
     public function exportCsv()
     {
-        $rows = self::filtered($this->filters());
+        $filters = $this->filters();
+        $rows = self::filtered($filters);
+        $paymentMode = $filters['payment_mode'] ?? null;
 
-        return response()->streamDownload(function () use ($rows) {
+        return response()->streamDownload(function () use ($rows, $paymentMode) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['PI no', 'Date', 'Patient / buyer', 'Patient invoice', 'Type', 'Total', 'Paid', 'Unpaid']);
+            fputcsv($out, ['PI no', 'Date', 'Patient / buyer', 'Patient invoice', 'Type', 'Payment Mode', 'Total', 'Paid', 'Unpaid']);
             foreach ($rows as $pi) {
+                $modes = $pi->payments->pluck('payment_mode')->filter()->unique()->implode(', ') ?: '-';
+                $paid = self::paidForMode($pi, $paymentMode);
                 fputcsv($out, [
                     $pi->pi_no, $pi->created_at->toDateString(), $pi->buyer_name, $pi->invoice->invoice_number ?? '',
                     $pi->source === 'recipe' ? 'Consumables for services' : 'Products',
-                    number_format($pi->grand_total, 2, '.', ''), number_format($pi->paid_total, 2, '.', ''), number_format($pi->unpaid_total, 2, '.', ''),
+                    $modes,
+                    number_format($pi->grand_total, 2, '.', ''), number_format($paid, 2, '.', ''), number_format($pi->unpaid_total, 2, '.', ''),
                 ]);
             }
             fclose($out);
@@ -61,12 +82,20 @@ class ProductInvoiceReport extends Component
 
     protected function filters(): array
     {
-        return ['from' => $this->filter_from ?: null, 'to' => $this->filter_to ?: null, 'status' => $this->filter_status];
+        return [
+            'from' => $this->filter_from ?: null,
+            'to' => $this->filter_to ?: null,
+            'status' => $this->filter_status,
+            'payment_mode' => $this->filter_payment_mode ?: null,
+        ];
     }
 
     public function render()
     {
-        $rows = self::filtered($this->filters());
+        $filters = $this->filters();
+        $paymentMode = $filters['payment_mode'];
+        $rows = self::filtered($filters);
+        $rows->each(fn ($pi) => $pi->paid_for_mode = self::paidForMode($pi, $paymentMode));
         $perPage = 15;
         $page = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
 
@@ -75,10 +104,10 @@ class ProductInvoiceReport extends Component
             'summary' => [
                 'count' => $rows->count(),
                 'total' => $rows->sum(fn ($pi) => $pi->grand_total),
-                'paid' => $rows->sum(fn ($pi) => $pi->paid_total),
+                'paid' => $rows->sum(fn ($pi) => $pi->paid_for_mode),
                 'unpaid' => $rows->sum(fn ($pi) => $pi->unpaid_total),
             ],
-            'filters' => array_filter($this->filters()),
+            'filters' => array_filter($filters),
         ])->layout('admins.layouts.app');
     }
 }

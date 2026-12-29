@@ -12,13 +12,17 @@ class ExpenseReport extends Component
 
     protected $paginationTheme = 'bootstrap';
 
+    public const PAYMENT_MODE_OPTIONS = ['Cash', 'Card', 'Bank Transfer', 'Other'];
+
     public $filter_from = '';
     public $filter_to = '';
+    public $filter_payment_mode = '';
 
     public function resetFilters()
     {
         $this->filter_from = '';
         $this->filter_to = '';
+        $this->filter_payment_mode = '';
         $this->resetPage();
     }
 
@@ -27,6 +31,7 @@ class ExpenseReport extends Component
         return [
             'from' => $this->filter_from,
             'to' => $this->filter_to,
+            'payment_mode' => $this->filter_payment_mode,
         ];
     }
 
@@ -34,10 +39,12 @@ class ExpenseReport extends Component
     {
         $from = $filters['from'] ?? null;
         $to = $filters['to'] ?? null;
+        $paymentMode = $filters['payment_mode'] ?? null;
 
         return Expense::query()
             ->when($from, fn ($q) => $q->whereDate('expense_date', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('expense_date', '<=', $to))
+            ->when($paymentMode, fn ($q) => $q->where('payment_mode', $paymentMode))
             ->latest('expense_date')
             ->latest('id');
     }
