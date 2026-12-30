@@ -218,6 +218,33 @@
                         </div>
                         <div class="col-md-3 mb-3">
                             <div class="jfr-stat-card">
+                                <span class="jfr-stat-icon jfr-purple"><i class="fas fa-money-bill-wave"></i></span>
+                                <div>
+                                    <div class="jfr-stat-label">Payment by Cash</div>
+                                    <div class="jfr-stat-value">{{ number_format($summary['cash'], 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="jfr-stat-card">
+                                <span class="jfr-stat-icon jfr-purple"><i class="fas fa-credit-card"></i></span>
+                                <div>
+                                    <div class="jfr-stat-label">Payment by Card</div>
+                                    <div class="jfr-stat-value">{{ number_format($summary['card'], 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="jfr-stat-card">
+                                <span class="jfr-stat-icon jfr-purple"><i class="fas fa-university"></i></span>
+                                <div>
+                                    <div class="jfr-stat-label">Payment by Online</div>
+                                    <div class="jfr-stat-value">{{ number_format($summary['online'], 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="jfr-stat-card">
                                 <span class="jfr-stat-icon jfr-green"><i class="fas fa-money-bill-wave"></i></span>
                                 <div>
                                     <div class="jfr-stat-label">Total Revenue</div>
@@ -229,8 +256,8 @@
                             <div class="jfr-stat-card">
                                 <span class="jfr-stat-icon jfr-purple"><i class="fas fa-check-circle"></i></span>
                                 <div>
-                                    <div class="jfr-stat-label">Total Paid</div>
-                                    <div class="jfr-stat-value">{{ number_format($summary['total_paid'], 2) }}</div>
+                                    <div class="jfr-stat-label">Total Payment</div>
+                                    <div class="jfr-stat-value">{{ number_format($summary['total_payment'], 2) }}</div>
                                 </div>
                             </div>
                         </div>

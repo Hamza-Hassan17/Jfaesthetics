@@ -228,9 +228,16 @@ Route::middleware(['auth', 'checksuperadmin'])->group(function () {
                     $filters['payment_mode'] ?? null
                 );
             });
+            $paymentSummary = App\Http\Livewire\Admins\Reports::paymentSummary(
+                $invoices,
+                $filters['from'] ?? null,
+                $filters['to'] ?? null,
+                $filters['payment_mode'] ?? null
+            );
 
             return view('admins.invoices.print-list', [
                 'invoices' => $invoices,
+                'paymentSummary' => $paymentSummary,
                 'filters' => $filters,
                 'settings' => App\Models\Settings::pluck('value', 'key')->toArray(),
             ]);

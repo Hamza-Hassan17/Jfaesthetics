@@ -148,6 +148,37 @@ class Reports extends Component
         })->sum('amount');
     }
 
+    public static function paymentSummary($invoices, $from, $to, $paymentMode = null): array
+    {
+        $payments = $invoices->flatMap(fn ($invoice) => $invoice->payments);
+        $payments = $payments->filter(function ($payment) use ($from, $to, $paymentMode) {
+            if ($paymentMode && $payment->payment_mode !== $paymentMode) {
+                return false;
+            }
+
+            if (!$from && !$to) {
+                return true;
+            }
+
+            if (!$payment->paid_on) {
+                return false;
+            }
+
+            $paidOn = \Illuminate\Support\Carbon::parse($payment->paid_on)->startOfDay();
+
+            return (!$from || !$paidOn->lt(\Illuminate\Support\Carbon::parse($from)->startOfDay()))
+                && (!$to || !$paidOn->gt(\Illuminate\Support\Carbon::parse($to)->startOfDay()));
+        });
+
+        return [
+            'total_payment' => $payments->sum('amount'),
+            'cash' => $payments->where('payment_mode', 'Cash')->sum('amount'),
+            'card' => $payments->where('payment_mode', 'Card')->sum('amount'),
+            'online' => $payments->whereIn('payment_mode', ['Bank Transfer', 'Other'])->sum('amount'),
+            'outstanding' => $invoices->sum('unpaid_total'),
+        ];
+    }
+
     public function render()
     {
         $filters = $this->currentFilters();
@@ -158,7 +189,7 @@ class Reports extends Component
             'total_revenue' => $filtered->sum('grand_total'),
             'total_paid' => $filtered->sum(fn ($invoice) => self::paidAmountInRange($invoice, $filters['from'], $filters['to'], $filters['payment_mode'])),
             'outstanding' => $filtered->sum('unpaid_total'),
-        ];
+        ] + self::paymentSummary($filtered, $filters['from'], $filters['to'], $filters['payment_mode']);
 
         $perPage = 10;
         $page = LengthAwarePaginator::resolveCurrentPage();

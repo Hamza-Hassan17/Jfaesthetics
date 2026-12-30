@@ -51,8 +51,8 @@
         .brand-center p { margin: 2px 0; font-size: 12px; color: #555; }
         .report-meta { text-align: center; margin-bottom: 15px; }
         .report-meta h2 { margin: 0 0 6px; font-weight: 400; color: #333; font-size: 17px; }
-        .summary-row { display: flex; gap: 12px; margin-bottom: 15px; }
-        .summary-row > div { flex: 1; border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px; text-align: center; }
+        .summary-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .summary-row > div { flex: 1 1 13%; border: 1px solid #ddd; border-radius: 6px; padding: 8px 6px; text-align: center; }
         .summary-row .label { font-size: 11px; color: #777; }
         .summary-row .value { font-size: 15px; font-weight: 700; color: #148080; }
         table { width: 100%; border-collapse: collapse; font-size: 11px; }
@@ -99,12 +99,24 @@
                 <div class="value">PKR {{ number_format($invoices->sum('grand_total'), 0) }}</div>
             </div>
             <div>
-                <div class="label">Total Paid</div>
-                <div class="value">PKR {{ number_format($invoices->sum('paid_in_range'), 0) }}</div>
+                <div class="label">Total Payment</div>
+                <div class="value">PKR {{ number_format($paymentSummary['total_payment'], 0) }}</div>
+            </div>
+            <div>
+                <div class="label">Payment by Cash</div>
+                <div class="value">PKR {{ number_format($paymentSummary['cash'], 0) }}</div>
+            </div>
+            <div>
+                <div class="label">Payment by Card</div>
+                <div class="value">PKR {{ number_format($paymentSummary['card'], 0) }}</div>
+            </div>
+            <div>
+                <div class="label">Payment by Online</div>
+                <div class="value">PKR {{ number_format($paymentSummary['online'], 0) }}</div>
             </div>
             <div>
                 <div class="label">Outstanding</div>
-                <div class="value">PKR {{ number_format($invoices->sum('unpaid_total'), 0) }}</div>
+                <div class="value">PKR {{ number_format($paymentSummary['outstanding'], 0) }}</div>
             </div>
         </div>
 
